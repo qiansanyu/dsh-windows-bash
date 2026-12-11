@@ -35,5 +35,5 @@ test('bashJobOutcome: 取消路径报 killed，正常退出报 completed', () =>
 test('stoppedDetail: 带上终止结果，进程未启动时明确说明', () => {
   assert.equal(stoppedDetail(undefined), 'command was not started')
   assert.equal(stoppedDetail({ exitCode: null, signal: 'SIGKILL' }), 'command was killed by signal SIGKILL')
-  assert.equal(stoppedDetail({ exitCode: 1, signal: null }), 'command exited (exit code 1)')
+  assert.equal(stoppedDetail({ exitCode: 1, signal: null }), 'command was killed (exit code 1)')
 })

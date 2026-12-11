@@ -38,5 +38,5 @@ export function stoppedDetail(outcome: SubprocessOutcome | undefined): string {
   if (outcome === undefined) return 'command was not started'
   return outcome.signal !== null
     ? `command was killed by signal ${outcome.signal}`
-    : `command exited (exit code ${outcome.exitCode ?? 'unknown'})`
+    : `command was killed (exit code ${outcome.exitCode ?? 'unknown'})`
 }
