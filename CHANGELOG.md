@@ -2,6 +2,12 @@
 
 本项目的所有重要变更记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 修复
+
+- **取消路径的终止说明说成「命令自己失败」**：`stoppedDetail` 在 `signal === null` 时输出 `command exited (exit code N)`，而 Windows 的 `taskkill` 不产生 POSIX 信号，取消路径恒走这一支——读起来像命令以非零码自己退出。改为 `command was killed (exit code N)`，与「被杀」语义一致；`test/outcome.test.mjs` 同步钉住，`lib` 由 `npm run build:tsc` 重编译
+
 ## [0.1.3] - 2026-11-24
 
 本版修正后台作业的取消语义：模型 kill 掉后台命令后读到的是 `killed`，而不是伪装成正常结束的 `completed`；abort 路径同时带上命令的终止结果，事后能判断命令到底停没停。
