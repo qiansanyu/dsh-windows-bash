@@ -4,7 +4,7 @@
 
 ![默认 Shell 配置卡片](docs/screenshots/shell-policy-card.png)
 
-[![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1%20--%200.2.x-informational)](https://github.com/qiansanyu/dsh-windows-bash)
+[![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1%20--%200.3.x-informational)](https://github.com/qiansanyu/dsh-windows-bash)
 [![GitHub release](https://img.shields.io/github/v/release/qiansanyu/dsh-windows-bash)](https://github.com/qiansanyu/dsh-windows-bash/releases/latest)
 [![GitHub downloads](https://img.shields.io/github/downloads/qiansanyu/dsh-windows-bash/total)](https://github.com/qiansanyu/dsh-windows-bash/releases)
 [![GitHub stars](https://img.shields.io/github/stars/qiansanyu/dsh-windows-bash)](https://github.com/qiansanyu/dsh-windows-bash)
@@ -12,7 +12,7 @@
 
 ## dsh-windows-bash
 
-DeepSeek Harness 的 **Windows 默认 Shell 策略插件**：DSH 在 Windows 上默认启用 PowerShell（pwsh），而 LLM 训练语料中 bash 占比远高于 PowerShell，agent 执行 POSIX 命令时错误率显著升高。本插件探测 git-bash/MSYS2/Cygwin，在「设置 → 插件 → 插件配置」提供「默认 Shell」折叠卡片一键切换 bash/pwsh，动态注册 bash 工具，并按 agent 用 `tools.restrict` 收敛工具面，让 agent 只面对一个**真能跑的** shell。
+DeepSeek Harness 的 **Windows 默认 Shell 策略插件**：DSH 在 Windows 上默认启用 PowerShell（pwsh），而 LLM 训练语料中 bash 占比远高于 PowerShell，agent 执行 POSIX 命令时错误率显著升高。本插件探测 git-bash/MSYS2/Cygwin，在插件管理页的 bundle 详情页（`plugins.bundle.config`）提供「默认 Shell」配置面板一键切换 bash/pwsh，动态注册 bash 工具，并按 agent 用 `tools.restrict` 收敛工具面，让 agent 只面对一个**真能跑的** shell。
 
 > **来源**：本仓库现为独立维护的仓库，源自 [LAN-TINA-WS/dsh-windows-shell-policy](https://github.com/LAN-TINA-WS/dsh-windows-shell-policy)，0.1.0 起适配 dsh 0.2.2。原项目 MIT，版权与出处见 [NOTICE](NOTICE)。
 >
@@ -25,7 +25,7 @@ DeepSeek Harness 的 **Windows 默认 Shell 策略插件**：DSH 在 Windows 上
 | 能力 | 说明 |
 | --- | --- |
 | bash 探测 | 显式 `bashPath` → Git 常见安装路径（Program Files / x86）→ MSYS2 / Cygwin → PATH，找到即用 |
-| 配置面板 | 「默认 Shell」折叠卡片（与官方「终端 / Agent 循环 / 网页搜索」卡片同构），显示探测状态与当前生效 shell，自动 / bash / pwsh 三选一（staged 编辑 + 保存/放弃，折叠时保留未保存标记） |
+| 配置面板 | 插件管理页 bundle 详情页内的「默认 Shell」面板（`view: 'page'`），显示探测状态与当前生效 shell，自动 / bash / pwsh 三选一 + 显式 bash 路径输入（staged 编辑 + 保存/放弃） |
 | 策略生效 | `auto` 时探测到 bash 则用 bash 否则 pwsh；显式 `bash` / `pwsh` 强制对应 shell；切换下一次请求生效 |
 | bash 工具 | effective=bash 时动态注册（git-bash 执行，subprocess 通道，超时 / 输出截断 / exit code 标记），终端卡片展示（对话页可点击查看命令、cwd、输出与 exit 状态，与官方 shell 工具一致） |
 | 工具面收敛 | per-agent `tools.restrict({deny})` 隐藏另一个 shell：**schema 与执行准入同时收窄**（模型硬调被隐藏的 shell 会被判 unknown），不再依赖 `system-prompt/assemble`；confined 会话自动回落 pwsh |
@@ -38,7 +38,7 @@ DeepSeek Harness 的 **Windows 默认 Shell 策略插件**：DSH 在 Windows 上
 
 ```sh
 dsh plugin --profile web add github:qiansanyu/dsh-windows-bash
-# 重启 dsh web，打开「设置 → 插件 → 插件配置」开始配置
+# 重启 dsh web，打开「插件」页 → 本插件的 bundle 详情页开始配置
 ```
 
 **npm 安装**：本仓库以新包名 `dsh-windows-bash` 发布 npm（npm 上的 `dsh-windows-shell-policy` 是上游旧包 0.0.7，不含 dsh 0.2.2 适配，勿混淆）。npm 发布通道就绪后安装命令为 `npm i -g dsh-windows-bash`；当前请优先使用上方 GitHub 直装或 Release ZIP。
@@ -47,7 +47,7 @@ dsh plugin --profile web add github:qiansanyu/dsh-windows-bash
 
 1. 从 [Releases](https://github.com/qiansanyu/dsh-windows-bash/releases/latest) 下载 `dsh-windows-bash-v*.zip` 并解压
 2. `dsh plugin --profile web add link:<解压目录>`
-3. 重启 `dsh web`，打开「设置 → 插件 → 插件配置」开始配置
+3. 重启 `dsh web`，打开「插件」页 → 本插件的 bundle 详情页开始配置
 
 **注入器安装（免重启，开发环境）**：
 
@@ -56,9 +56,22 @@ DSH_CHECKOUT=<checkout> bash scripts/build.sh   # 产出 lib/index.js + lib/clie
 dev_inject_plugin <本目录>                      # host+UI 即时生效
 ```
 
+**本地开发（`link:` 安装，dsh 0.3 起推荐）**：
+
+```sh
+dsh plugin --profile web add link:<本目录>      # profile 直接指向工作树，改完重启即生效
+node scripts/link-dsh-030.mjs                   # 关键：把裸模块解析到已安装的 dsh（单一实例）
+```
+
+`link:` 安装下 Node 按**真实路径**解析裸模块，不建 junction 就会走本仓库自己的
+`node_modules`（可能是 0.2.x 副本），于是宿主和插件各持一份 `dsh-tools` /
+`dsh-llm` / `dsh-sandbox`，`instanceof` 与错误分类会跨版本错配。
+`scripts/link-dsh-030.mjs` 把这些包建成指向 dsh 安装目录的 junction（`--check` 只校验不改），
+`npm i` 之后需重跑一次。
+
 ## 配置指南
 
-「设置 → 插件 → 插件配置」内展开「默认 Shell」卡片：
+「插件」页 → 本插件的 bundle 详情页内的「默认 Shell」面板：
 
 | 选项 | 行为 |
 | --- | --- |

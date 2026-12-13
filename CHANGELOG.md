@@ -2,11 +2,20 @@
 
 本项目的所有重要变更记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.1.4] - 2026-12-13
+
+本版适配 dsh `0.3.0-rc.1`：宿主半边零改动（源码在 0.3 类型下 `tsc --noEmit` 全绿），只改声明与 client 半边。
+
+### 变更
+
+- **版本声明放到 0.3 系列**：`engines.dsh` 与 `dependencies`/`devDependencies` 里的 `@deepseek-ai/dsh-*` 范围由 `>=0.2.2-rc.1 <0.3.0-0` 改为 `<0.4.0-0`。0.2.2 时上界挡住了 0.3，宿主以 `incompatible-version` 直接跳过整个 bundle，`bashPath` 配置因此完全不生效
+- **client 卡片只保留 `plugins.bundle.config`**：`settings.plugin.item` 槽位在 0.3 已移除（`settings.plugin.item` 全盘无声明），旧「设置 → 插件」折叠卡片随之删除；卡片统一渲染在插件管理页的 bundle 详情页内（`view: 'page'`）
+- **去掉 client 的 `remote` 依赖**：0.3 的 client 不再提供 `remote` 服务，`settings/document-updated` 事件也随之消失；卡片改为挂载时读一次状态（保存后由卡片自己 reload）。`dsh.client.inject` 相应改为 `@deepseek-ai/dsh-client-ui-plugin-manager`（卡片所挂槽位的属主包），`tsdown.config.ts` 去掉已不存在的 `@deepseek-ai/dsh-client-runtime/client` external
+- **`link:` 安装改用单一实例解析**：新增 `scripts/link-dsh-030.mjs`，把本仓库 `node_modules` 里的 `@deepseek-ai/dsh-*`、`cordis`、`schemastery` 建成指向已安装 dsh 的 junction。`link:` 安装下裸模块按真实路径解析，不建立 junction 就会用到仓库自带的 0.2.x 副本，与宿主各持一份 `dsh-tools`/`dsh-llm`/`dsh-sandbox`
 
 ### 修复
 
-- **取消路径的终止说明说成「命令自己失败」**：`stoppedDetail` 在 `signal === null` 时输出 `command exited (exit code N)`，而 Windows 的 `taskkill` 不产生 POSIX 信号，取消路径恒走这一支——读起来像命令以非零码自己退出。改为 `command was killed (exit code N)`，与「被杀」语义一致；`test/outcome.test.mjs` 同步钉住，`lib` 由 `npm run build:tsc` 重编译
+- **取消路径的终止说明说成「命令自己失败」**：`stoppedDetail` 在 `signal === null` 时输出 `command exited (exit code N)`，而 Windows 的 `taskkill` 不产生 POSIX 信号，取消路径恒走这一支——读起来像命令以非零码自己退出。改为 `command was killed (exit code N)`，与「被杀」语义一致；`test/outcome.test.mjs` 同步钉住
 
 ## [0.1.3] - 2026-11-24
 

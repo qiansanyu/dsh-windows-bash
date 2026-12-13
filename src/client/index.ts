@@ -1,31 +1,30 @@
 /**
- * dsh-windows-bash — client 配置卡片（settings.plugin.item slot）。
+ * dsh-windows-bash — client 配置卡片（plugins.bundle.config slot）。
  *
- * 在「设置 - 插件 - 插件配置」面板注册「默认 Shell」卡片，折叠式
- * （与官方「终端 / Agent 循环 / 网页搜索」卡片同构）：头部按钮命名插件
- * 并描述其配置，点击展开控件；折叠时保留 staged 编辑并在头部标记
- * 「未保存」。控件：自动 / bash / pwsh 三选一 + 显式 bash 路径输入框。
- * 读写走 host 插件自己的 API（/dsh-windows-bash/api/status、/preferred、
- * /bashpath）——settings 的 client 端 RPC 有 apiproxy allowlist 限制，
- * 本插件 namespace 不在其中，故不依赖 settingsScope；host 端仍经
- * settings 服务持久化。监听 settings/document-updated 事件实时刷新状态。
+ * 在插件管理页的 bundle 详情页内注册「默认 Shell」配置面板（`view: 'page'`，
+ * 渲染在 bundle 描述与行列表之间）。控件：自动 / bash / pwsh 三选一 + 显式
+ * bash 路径输入框。读写走 host 插件自己的 API（/dsh-windows-bash/api/status、
+ * /preferred、/bashpath）——settings 的 client 端 RPC 有 apiproxy allowlist
+ * 限制，本插件 namespace 不在其中，故不依赖 settingsScope；host 端仍经
+ * settings 服务持久化。
  *
  * 构建：npm run build:client（tsdown，产物 lib/client.js，ModuleLoader.load 注册）。
  * 必坑（2026-08 实测）：① apply 用 ctx.slots 必须 export const inject
  * = ['slots']（服务注入声明）；② register 必须带 name 字段（= slot 名）；
  * ③ rc.7 起该 slot 为 kind:'keyed'，注册必须带 key。
+ *
+ * dsh 0.3 迁移（2026-12）：`settings.plugin.item` 槽位已移除、client 的 `remote`
+ * 服务与 `settings/document-updated` 事件已不存在——卡片统一走 bundle 配置页，
+ * 状态在挂载时读取（保存后由卡片自己 reload）。
  */
 import { createElement, useEffect, useState } from 'react'
 import type { SlotsService } from '@deepseek-ai/dsh-client-ui-slots'
 
 type ClientContext = {
   slots: SlotsService
-  remote: {
-    $on(event: string, callback: (ref?: unknown) => void): () => void
-  }
 }
 
-export const inject = ['slots', 'remote']
+export const inject = ['slots']
 
 /** host 状态 API 返回。 */
 interface Status {
@@ -277,13 +276,13 @@ const disabledStyle: Record<string, string> = {
 }
 
 /**
- * 配置组件：三种视图。
- * - `page`（DSH 0.2.0 的 plugins.bundle.config）：直接渲染配置面板（插件详情页内，无折叠）。
+ * 配置组件：两种视图。
+ * - `page`（DSH 0.2.0 起的 plugins.bundle.config）：直接渲染配置面板（插件详情页内，无折叠）。
  * - `summary`：一行状态摘要。
- * - 未指定（0.1.x 的 settings.plugin.item）：折叠卡片。
+ * 未指定 view 时按折叠卡片渲染，仅作兼容兜底。
  */
-function ShellPolicyCard(props: { view?: 'summary' | 'page'; remote: ClientContext['remote'] }) {
-  const { view, remote } = props
+function ShellPolicyCard(props: { view?: 'summary' | 'page' }) {
+  const { view } = props
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<Status | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
@@ -298,12 +297,11 @@ function ShellPolicyCard(props: { view?: 'summary' | 'page'; remote: ClientConte
       .catch(() => setStatus(null))
   }
 
+  // 挂载时读一次状态；保存由 save() 自己 reload。0.3 已无 settings 的 client 端
+  // 事件（`remote.$on('settings/document-updated')` 随 remote 服务一起移除）。
   useEffect(() => {
     load()
-    // settings 文档变化（本卡片或其他入口写入）时实时刷新。
-    const off = remote.$on('settings/document-updated', () => { load() })
-    return off
-  }, [remote])
+  }, [])
 
   const current = status?.preferred ?? 'auto'
   const currentBashPath = status?.configuredBashPath ?? ''
@@ -462,7 +460,6 @@ function ShellPolicyCard(props: { view?: 'summary' | 'page'; remote: ClientConte
 }
 
 export function apply(ctx: ClientContext): void {
-  const remote = ctx.remote
   // DSH 0.2.0：bundle 自己的配置页注册到 plugins.bundle.config（key = 包名），
   // 渲染在插件管理页的 bundle 详情页内（描述与行列表之间）。
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () =>
@@ -470,20 +467,6 @@ export function apply(ctx: ClientContext): void {
       name: 'plugins.bundle.config',
       key: 'dsh-windows-bash',
       label: () => '默认 Shell',
-      inject: () => ({ remote }),
     } as any, ShellPolicyCard as any),
   ), 'dsh-windows-bash: bundle config page')
-
-  // 0.1.x 兼容：旧版「设置 → 插件 → 插件配置」的卡片槽位（0.2.0 已移除该槽位，
-  // slots.inject 对未声明的槽位不会执行回调，因此无副作用）。
-  ctx.effect(() => ctx.slots.inject('settings.plugin.item', () =>
-    ctx.slots.register({
-      name: 'settings.plugin.item',
-      id: 'shell-policy',
-      key: 'shell-policy',
-      order: 5,
-      label: () => '默认 Shell',
-      inject: () => ({ remote }),
-    } as any, ShellPolicyCard as any),
-  ), 'dsh-windows-bash: legacy settings card')
 }

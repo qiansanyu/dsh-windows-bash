@@ -4,7 +4,7 @@
 
 ![Default Shell config card](docs/screenshots/shell-policy-card.png)
 
-[![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1%20--%200.2.x-informational)](https://github.com/qiansanyu/dsh-windows-bash)
+[![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1%20--%200.3.x-informational)](https://github.com/qiansanyu/dsh-windows-bash)
 [![GitHub release](https://img.shields.io/github/v/release/qiansanyu/dsh-windows-bash)](https://github.com/qiansanyu/dsh-windows-bash/releases/latest)
 [![GitHub downloads](https://img.shields.io/github/downloads/qiansanyu/dsh-windows-bash/total)](https://github.com/qiansanyu/dsh-windows-bash/releases)
 [![GitHub stars](https://img.shields.io/github/stars/qiansanyu/dsh-windows-bash)](https://github.com/qiansanyu/dsh-windows-bash)
@@ -12,7 +12,7 @@
 
 ## dsh-windows-bash
 
-A **Windows default shell policy plugin** for DeepSeek Harness. DSH enables PowerShell (pwsh) by default on Windows, but bash dominates LLM training corpora, so agents make significantly more errors running POSIX commands through pwsh. This plugin probes for git-bash/MSYS2/Cygwin, adds a collapsible "Default Shell" card under Settings → Plugins → Plugin config to switch between bash and pwsh, dynamically registers the bash tool, and narrows the tool surface per agent with `tools.restrict` so the agent faces exactly one shell tool — the one that actually runs.
+A **Windows default shell policy plugin** for DeepSeek Harness. DSH enables PowerShell (pwsh) by default on Windows, but bash dominates LLM training corpora, so agents make significantly more errors running POSIX commands through pwsh. This plugin probes for git-bash/MSYS2/Cygwin, adds a "Default Shell" panel on its bundle page under Plugins (`plugins.bundle.config`) to switch between bash and pwsh, dynamically registers the bash tool, and narrows the tool surface per agent with `tools.restrict` so the agent faces exactly one shell tool — the one that actually runs.
 
 > **Provenance**: this repository is now maintained independently, based on [LAN-TINA-WS/dsh-windows-shell-policy](https://github.com/LAN-TINA-WS/dsh-windows-shell-policy); 0.1.0 adapts it to dsh 0.2.2. The original project is MIT; copyright and provenance live in [NOTICE](NOTICE).
 >
@@ -25,7 +25,7 @@ A **Windows default shell policy plugin** for DeepSeek Harness. DSH enables Powe
 | Capability | Description |
 | --- | --- |
 | bash probing | Explicit `bashPath` → common Git install paths (Program Files / x86) → MSYS2 / Cygwin → PATH |
-| Config card | Collapsible "Default Shell" card (same chrome as the official Terminal / Agent loop / Web search cards) showing probe status and the effective shell; auto / bash / pwsh radio choice with staged edit + save/discard |
+| Config panel | "Default Shell" panel on the plugin's bundle page (`view: 'page'`) showing probe status and the effective shell; auto / bash / pwsh radio choice plus an explicit bash path field, with staged edit + save/discard |
 | Policy | `auto` uses bash when found, else pwsh; explicit `bash` / `pwsh` forces that shell; takes effect on the next request |
 | bash tool | Dynamically registered when effective=bash (git-bash execution over the subprocess seam, timeout / output truncation / exit-code markers), rendered as a terminal card (click to inspect command, cwd, output and exit status — identical to the official shell tools) |
 | Tool surface | per-agent `tools.restrict({deny})` hides the other shell: **both the schema and the execution admission set narrow** (a model that hard-calls the hidden shell gets "unknown"), no longer relying on `system-prompt/assemble`; confined sessions fall back to pwsh |
@@ -38,7 +38,7 @@ A **Windows default shell policy plugin** for DeepSeek Harness. DSH enables Powe
 
 ```sh
 dsh plugin --profile web add github:qiansanyu/dsh-windows-bash
-# restart dsh web, open Settings → Plugins → Plugin config
+# restart dsh web, open Plugins → this bundle's page
 ```
 
 **npm**: this repository publishes as `dsh-windows-bash` (the `dsh-windows-shell-policy` package on npm is the upstream legacy 0.0.7, predating the dsh 0.2.2 adaptation — don't confuse them). Once the npm channel is live, install with `npm i -g dsh-windows-bash`; until then prefer the GitHub direct install or the Release ZIP above.
@@ -47,7 +47,7 @@ dsh plugin --profile web add github:qiansanyu/dsh-windows-bash
 
 1. Download `dsh-windows-bash-v*.zip` from [Releases](https://github.com/qiansanyu/dsh-windows-bash/releases/latest) and unzip
 2. `dsh plugin --profile web add link:<unzipped dir>`
-3. Restart `dsh web`, open Settings → Plugins → Plugin config
+3. Restart `dsh web`, open Plugins → this bundle's page
 
 **Injector install (no restart, dev environments)**:
 
@@ -58,7 +58,7 @@ dev_inject_plugin <this dir>                   # host+UI take effect immediately
 
 ## Configuration Guide
 
-Expand the "Default Shell" card under Settings → Plugins → Plugin config:
+The "Default Shell" panel on Plugins → this bundle's page:
 
 | Option | Behavior |
 | --- | --- |
